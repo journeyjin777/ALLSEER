@@ -17,6 +17,7 @@
 #    --su-users a,b      U-06 wheel 그룹에 넣을 계정 (없으면 U-06 조치 건너뜀)
 #    --keep-shell a,b    U-11에서 셸을 유지할 서비스 계정
 #    --admin-allow a,b   U-08 허용 관리자 (없으면 /etc/allseer/admin_allowlist)
+#                        U-07 예외 계정은 /etc/allseer/account_allowlist ("계정명 사유")
 #    --deny N            U-03 실패 허용 횟수 (기본 5)
 #    --unlock N          U-03 잠금 해제 시간(초) (기본 600)
 #    --tmout N           U-12 TMOUT(초) (기본 600)
@@ -24,6 +25,7 @@
 #
 #  위험점수 : 항목 = 중요도(상3/중2/하1) × 결과(취약1.0/확인필요0.5/양호0)
 #             위험지수 = 합계 ÷ 최대(N/A 제외) × 100, 등급 높음/보통/낮음 (아래 '위험 점수' 참고)
+#             자산 가중치(DB 1.5 등)를 적용한 팀 공식 점수는 scripts/common/score_risk.py로 계산
 #  종료코드 : 0 취약 없음 / 1 취약 남음 / 2 옵션 오류 / 3 root 아님 / 4 롤백 실패
 #  백업     : /root/allseer_backup/u01_u13_<시각>/ (files/, undo.sh, apply.log)
 # ==========================================================================
@@ -263,14 +265,26 @@ judge_u06() {
   mem=$(getent group "$g" | cut -d: -f4)
   setr U-06 양호 "pam_wheel 적용(group=$g), 구성원: ${mem:-없음}"
 }
+# U-07 예외 계정: /etc/allseer/account_allowlist (한 줄에 "계정명 사유", # 주석)
+ACCOUNT_ALLOW_FILE=/etc/allseer/account_allowlist
+acct_reason() { [ -r "$ACCOUNT_ALLOW_FILE" ] && awk -v u="$1" '$1==u && $1 !~ /^#/ {$1=""; sub(/^[[:space:]]+/,""); print (length($0)?$0:"사유 미기재"); f=1; exit} END{exit !f}' "$ACCOUNT_ALLOW_FILE"; }
 judge_u07() {
-  local a b c
-  a=$(shell_candidates | tr '\n' ' ')
-  b=$(lastlog -b 90 -u 1000-59999 2>/dev/null | awk 'NR>1{print $1}' | while read -r u; do
-        is_nologin "$(getent passwd "$u" | cut -d: -f7)" || printf '%s ' "$u"; done)
-  c=$(for u in lp uucp nuucp news games; do getent passwd "$u" | awk -F: '$7 !~ /(nologin|false)$/{printf "%s ", $1}'; done)
-  if [ -z "$a$b$c" ]; then setr U-07 양호 "로그인 가능한 불필요 시스템 계정·90일 미접속 일반 계정 없음"
-  else setr U-07 확인필요 "셸 보유 시스템 계정: ${a:-없음}/ 90일 미접속: ${b:-없음}/ 기본 계정: ${c:-없음} (사용 여부 수동 확인)"; fi
+  local u r cand="" exc="" raw
+  raw=$( { shell_candidates | cut -d: -f1
+           lastlog -b 90 -u 1000-59999 2>/dev/null | awk 'NR>1{print $1}' | while read -r u; do
+             is_nologin "$(getent passwd "$u" | cut -d: -f7)" || echo "$u"; done
+           for u in lp uucp nuucp news games; do getent passwd "$u" | awk -F: '$7 !~ /(nologin|false)$/{print $1}'; done
+         } | awk 'NF && !s[$0]++' )
+  for u in $raw; do
+    if r=$(acct_reason "$u"); then exc="$exc $u($r)"; else cand="$cand $u"; fi
+  done
+  if [ -n "$cand" ]; then
+    setr U-07 확인필요 "검토 필요 계정:$cand (셸 보유 시스템 계정·90일 미접속·기본 계정)${exc:+ / 예외:$exc}"
+  elif [ -n "$exc" ]; then
+    setr U-07 양호 "불필요 계정 없음, 예외 승인:$exc ($ACCOUNT_ALLOW_FILE)"
+  else
+    setr U-07 양호 "로그인 가능한 불필요 시스템 계정·90일 미접속 일반 계정 없음"
+  fi
 }
 judge_u08() {
   local allow="$ADMIN_ALLOW" mem="" extra="" g u
@@ -318,7 +332,7 @@ judge_all() { local i; for i in 01 02 03 04 05 06 07 08 09 10 11 12 13; do "judg
 
 # --------------------------------------------------------------------------
 # 위험 점수
-#   항목 점수 = 중요도 가중치(상 3 / 중 2 / 하 1) × 결과 계수(취약 1.0 / 확인필요 0.5 / 양호·N/A 0)
+#   항목 점수 = 중요도 가중치(상 3 / 중 2 / 하 1, 팀 scripts/common/score_risk.py와 동일) × 결과 계수(취약 1.0 / 확인필요 0.5 / 양호·N/A 0)
 #   위험지수  = 항목 점수 합 ÷ 최대 점수(N/A 제외) × 100
 #   위험등급  = 높음: 상 항목 취약 2개 이상 또는 지수 ≥ 40
 #               보통: 상 항목 취약 1개 또는 지수 ≥ 15
