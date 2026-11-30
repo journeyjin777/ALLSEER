@@ -1,0 +1,21 @@
+{
+  "web": {
+    "http_vhost": "/etc/apache2/sites-enabled/000-default.conf",
+    "ssh_sources": [
+      "***/32",
+      "***/32",
+      "***/32",
+      "***/32",
+      "***/32",
+      "***/32"
+    ]
+  },
+  "db": {
+    "ssh_sources": []
+  },
+  "ftps": {
+    "tls_cert": "/etc/letsencrypt/live/***/fullchain.pem",
+    "tls_key": "/etc/letsencrypt/live/***/privkey.pem",
+    "ssh_sources": []
+  }
+}
