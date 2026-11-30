@@ -1,0 +1,15 @@
+﻿항목,항목명,중요도,결과,요약,위험점수
+U-01,root 계정 원격 접속 제한,상,취약,"PermitRootLogin without-password, SSH 동작 중(ssh.service/ssh.socket/22번)",3.0
+U-02,비밀번호 관리정책 설정,상,취약,"pam_pwquality 미적용;minlen=미설정;dcredit=미설정;ucredit=미설정;lcredit=미설정;ocredit=미설정;PASS_MAX_DAYS=99999;PASS_MIN_DAYS=0;기존 계정 기간 미적용: kcw(min=0,max=99999) yongmin(min=0,max=99999)",3.0
+U-03,계정 잠금 임계값 설정,상,취약,common-auth에 pam_faillock(preauth+authfail) 없음,3.0
+U-04,비밀번호 파일 보호,상,양호,"/etc/passwd=root:root 644, /etc/shadow=root:shadow 640",0.0
+U-05,root 이외의 UID가 0 금지,상,양호,root 외 UID 0 없음,0.0
+U-06,사용자 계정 su 기능 제한,상,취약,/etc/pam.d/su에 pam_wheel.so 없음,3.0
+U-07,불필요한 계정 제거,하,확인필요,셸 보유 시스템 계정: 없음/ 90일 미접속: ssm-user yongmin / 기본 계정: 없음 (사용 여부 수동 확인),0.5
+U-08,관리자 그룹에 최소한의 계정 포함,중,확인필요,허용 목록 없음. 관리자 그룹 구성원: sudo:ubuntu sudo:kcw sudo:yongmin sudo:ohs (--admin-allow 또는 /etc/allseer/admin_allowlist 지정),1.0
+U-09,계정이 존재하지 않는 GID 금지,하,취약,"구성원 없는 그룹: username:1001 (소유 파일 확인 후 groupdel, 수동)",1.0
+U-10,동일한 UID 금지,중,양호,중복 UID 없음,0.0
+U-11,사용자 shell 점검,하,양호,로그인 불필요 시스템 계정에 셸 없음 (sync·shutdown·halt 제외),0.0
+U-12,세션 종료 시간 설정,하,취약,로그인 셸 TMOUT=미설정 (1~600 필요),1.0
+U-13,안전한 비밀번호 암호화 알고리즘 사용,중,양호,"ENCRYPT_METHOD=SHA512, 해시 분포: y=2 ",0.0
+합계,위험지수 55/100 · 위험등급 높음,,,양호 5 / 취약 6 / 확인필요 2 / N/A 0; 상 항목 취약 4개; 출처 /root/allseer_backup/u01_u13_20261126_082551_103227/before.csv,15.5
