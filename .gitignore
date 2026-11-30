@@ -1,0 +1,35 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+
+# Credentials, Keys, DB Dumps & Backups (절대 커밋 금지)
+*.pem
+*.key
+*.ppk
+.env
+*.bak
+*.bak_*
+*.sql
+*.log
+/var/backups/
+store_id.txt
+uploaded_log.json
+discord_export/
+
+# Local Notes & Instructor Reference Materials
+MISSION_CONTROL.md
+research.md
+kt_reference/
+decoded_audit/
+
+# Large Media & Archives (GitHub 100MB 제한 - 구글 드라이브 별도 제출)
+*.mp4
+*.mov
+*.mkv
+*.zip
+*.tar.gz
