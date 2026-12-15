@@ -33,3 +33,5 @@ decoded_audit/
 *.mkv
 *.zip
 *.tar.gz
+.gemini/
+gha-creds-*.json
